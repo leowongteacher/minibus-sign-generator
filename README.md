@@ -3,7 +3,7 @@
 純前端（HTML + CSS + JavaScript，無需後端、不用框架）的「香港小巴牌 Generator」網頁，採用**深宵香港霓虹紅 Van（Hong Kong Midnight Neon）**與**專線綠 Van（Green Line）**雙主題暗黑玻璃擬態介面。輸入英文與繁體中文後可即時預覽 2D 向量與香港夜景實景效果，並匯出純 `<path>` 向量 SVG、高解像度 PNG 或一鍵複製到剪貼簿。
 
 - **GitHub 專案**：https://github.com/leowongteacher/minibus-sign-generator
-- **作者**：[Leowongteacher](https://github.com/leowongteacher?tab=repositories)
+- **作者**：[Leowongteacher](https://github.com/leowongteacher)
 
 ---
 
@@ -132,7 +132,7 @@ python 3.build_font.py
 
 | 項目 | 授權條款 | 說明與出處 |
 | --- | --- | --- |
-| 本專案原始碼（HTML / CSS / JS / 腳本） | [MIT License](LICENSE) | Copyright (c) 2026 [Leowongteacher](https://github.com/leowongteacher?tab=repositories) |
+| 本專案原始碼（HTML / CSS / JS / 腳本） | [MIT License](LICENSE) | Copyright (c) 2026 [Leowongteacher](https://github.com/leowongteacher) |
 | 自由香港楷書（`fonts/FreeHKKai-subset.ttf` 主體） | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hant) | 來源：[自由香港字型計畫](https://freehkfonts.opensource.hk/download/)（已子集化並補字） |
 | 全字庫正楷體（`TW-Kai` 粵語補字來源） | [政府資料開放授權條款－第 1 版](https://data.gov.tw/license) | 來源：[國家發展委員會中文標準交換碼全字庫（CNS11643）](https://www.cns11643.gov.tw/) |
 | Liberation Sans Bold（`fonts/LiberationSans-Bold.ttf`） | [SIL OFL 1.1](https://openfontlicense.org/) | 來源：[Liberation Fonts](https://github.com/liberationfonts/liberation-fonts) · [LICENSES/AUTHORS](LICENSES/AUTHORS) |
