@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK" data-theme="midnight">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>字型與授權說明 | 香港小巴牌 Generator</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .license-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 18px;
+      color: var(--accent-secondary);
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    .license-header {
+      margin-bottom: 22px;
+    }
+
+    .license-header h1 {
+      margin: 0 0 8px;
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .license-header p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+    }
+
+    .license-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+      margin-bottom: 16px;
+    }
+
+    .license-card h2 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .license-card p,
+    .license-card li {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+
+    .license-card ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    .license-card a {
+      color: var(--accent-secondary);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .license-card a:hover {
+      text-decoration: underline;
+    }
+
+    .license-card code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: rgba(255, 255, 255, 0.08);
+      color: #d4f8ff;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="license-shell">
+    <a class="back-link" href="../index.html">← 返回香港小巴牌 Generator</a>
+
+    <header class="license-header">
+      <h1>字型、函式庫與專案授權說明</h1>
+      <p>本專案採純前端開源架構，以下列出所有第三方字型、函式庫與原始碼之授權與出處聲明：</p>
+    </header>
+
+    <section class="license-card">
+      <h2>1. 自由香港楷書（<code>fonts/FreeHKKai-subset.ttf</code> 主體字形）</h2>
+      <p>中文牌面主體字型採用「自由香港楷書」（Free HK Kai v1.02），為縮減網頁載入體積，已透過 <code>fontTools</code> 進行常用字子集化（約 5,086 字）並整合部分香港粵語常用字補字。</p>
+      <ul>
+        <li>授權條款：<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener noreferrer">創用 CC 姓名標示 4.0 國際（CC BY 4.0）</a></li>
+        <li>字型來源：<a href="https://freehkfonts.opensource.hk/download/" target="_blank" rel="noopener noreferrer">自由香港字型計畫（Free HK Fonts）</a></li>
+        <li>修改說明：由原始字型子集化並透過 <code>fonts/3.build_font.py</code> 補入部分缺字。</li>
+        <li>作者與出處記錄：<a href="AUTHORS">LICENSES/AUTHORS</a></li>
+      </ul>
+    </section>
+
+    <section class="license-card">
+      <h2>2. 全字庫正楷體（CNS11643 補字來源）</h2>
+      <p>部分自由香港楷書尚未收錄之香港粵語及地名用字（如「靚」「嘢」「嘅」「埗」「剷」等），係由中華民國國家發展委員會「中文標準交換碼全字庫（CNS11643）」正楷體（<code>TW-Kai</code>）經等比例縮放後補入 <code>fonts/FreeHKKai-subset.ttf</code>。</p>
+      <ul>
+        <li>授權條款：<a href="https://data.gov.tw/license" target="_blank" rel="noopener noreferrer">政府資料開放授權條款－第 1 版（OGDL-Taiwan-1.0，相容 CC BY 4.0）</a></li>
+        <li>資料來源：<a href="https://www.cns11643.gov.tw/" target="_blank" rel="noopener noreferrer">國家發展委員會中文標準交換碼全字庫</a></li>
+      </ul>
+    </section>
+
+    <section class="license-card">
+      <h2>3. Liberation Sans Bold（<code>fonts/LiberationSans-Bold.ttf</code>）</h2>
+      <p>上方英文牌面字型採用 Liberation Sans Bold。</p>
+      <ul>
+        <li>授權條款：<a href="https://openfontlicense.org/" target="_blank" rel="noopener noreferrer">SIL Open Font License (OFL) 1.1</a></li>
+        <li>專案與維護者：<a href="https://github.com/liberationfonts/liberation-fonts" target="_blank" rel="noopener noreferrer">Liberation Fonts</a> · <a href="AUTHORS">LICENSES/AUTHORS</a></li>
+      </ul>
+    </section>
+
+    <section class="license-card">
+      <h2>4. opentype.js（<code>lib/opentype.min.js</code>）</h2>
+      <p>於瀏覽器本地端解析 TTF 字型並將所有文字輪廓轉換為純 SVG <code>&lt;path&gt;</code>，確保任何裝置開啟皆不跑版。</p>
+      <ul>
+        <li>授權條款：MIT License — <a href="opentype.js">LICENSES/opentype.js</a></li>
+      </ul>
+    </section>
+
+    <section class="license-card">
+      <h2>5. 本專案原始碼（HTML / CSS / JavaScript）</h2>
+      <p>本專案之網頁介面、排版引擎與輔助腳本採用 MIT License 開源釋出（不含上述第三方字型與函式庫，第三方資源仍依其原有授權條款規範）。</p>
+      <ul>
+        <li>授權檔案：<a href="../LICENSE">LICENSE</a></li>
+        <li>作者：<a href="https://github.com/leowongteacher?tab=repositories" target="_blank" rel="noopener noreferrer">Leowongteacher</a></li>
+      </ul>
+    </section>
+  </div>
+</body>
+
+</html>

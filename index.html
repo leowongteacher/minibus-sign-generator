@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK" data-theme="midnight">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>香港小巴牌 Generator | HK MINIBUS SIGN GENERATOR</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="ambient-bg" aria-hidden="true"></div>
+
+    <div class="page-shell">
+        <!-- 頂部頁首：右上主題切換 + 置中霓虹招牌標題 + 資訊膠囊列 -->
+        <header class="site-header">
+            <div class="header-top-row">
+                <div class="header-spacer" aria-hidden="true"></div>
+
+                <div class="neon-sign-box">
+                    <span class="neon-frame-outer" aria-hidden="true"></span>
+                    <div class="neon-sign-inner">
+                        <h1>香港小巴牌 Generator</h1>
+                        <p class="subtitle">HK MINIBUS SIGN GENERATOR</p>
+                    </div>
+                </div>
+
+                <div class="theme-switcher" role="group" aria-label="小巴路線主題切換">
+                    <button type="button" class="theme-btn" data-theme-value="midnight" aria-pressed="true">
+                        <span class="theme-dot theme-dot-red"></span>
+                        <span>深宵紅Van<small>MIDNIGHT</small></span>
+                    </button>
+                    <button type="button" class="theme-btn" data-theme-value="green" aria-pressed="false">
+                        <span class="theme-dot theme-dot-green"></span>
+                        <span>專線綠Van<small>GREEN LINE</small></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="info-pills">
+                <span class="pill-badge pill-cyan">58mm × 42mm 實體比例</span>
+                <span class="pill-badge pill-amber">純向量 SVG / 高清 PNG 匯出</span>
+                <div id="font-status" class="pill-badge pill-status status-loading" role="status" aria-live="polite">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span class="status-text">載入字型中（LiberationSans / FreeHKKai）…</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要內容區：12 欄雙欄佈局（左右主卡片齊平＋底部全寬金句靈感庫） -->
+        <main class="workspace">
+            <!-- 左欄（7 欄）：即時預覽 -->
+            <section class="preview-column" aria-label="即時預覽與匯出">
+                <!-- 卡片 A：即時預覽 -->
+                <div class="glass-card preview-card">
+                    <div class="card-accent-bar card-accent-bar-preview" aria-hidden="true"></div>
+                    <div class="card-header">
+                        <h2>即時預覽 <span class="en-tag">Live Preview</span></h2>
+                        <div class="segmented-toggle" role="group" aria-label="預覽模式">
+                            <button type="button" class="seg-btn" data-preview-mode="2d" aria-pressed="true">
+                                2D 向量
+                            </button>
+                            <button type="button" class="seg-btn" data-preview-mode="mockup" aria-pressed="false">
+                                霓虹實景預覽 <span class="hide-xs">(Live Mockup)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="plate-stage" class="plate-stage mode-2d">
+                        <div class="bokeh-layer" aria-hidden="true"></div>
+                        <div class="mockup-glass-frame">
+                            <div id="preview-container" class="plate-frame" aria-live="polite">
+                                <!-- 載入字型期間先繪製邊框，避免畫面空白 -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="58mm" height="42mm" viewBox="0 0 58 42">
+                                    <rect x="0.4" y="0.4" width="57.2" height="41.2" rx="2.8" ry="2.8" fill="#FFFFFF"
+                                        stroke="#141B2D" stroke-width="0.8" />
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="export-controls">
+                        <div class="download-actions">
+                            <button id="btn-download-svg" type="button" class="btn btn-neon-blue" disabled>
+                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                下載 SVG (純向量)
+                            </button>
+                            <button id="btn-download-png" type="button" class="btn btn-neon-red" disabled>
+                                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                下載 PNG (1160×840)
+                            </button>
+                        </div>
+                        <button id="btn-copy-png" type="button" class="btn btn-glass-copy" disabled>
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <rect x="9" y="9" width="13" height="13" rx="2" />
+                                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                            </svg>
+                            <span id="copy-btn-label">複製圖片 (Quick Copy)</span>
+                        </button>
+                    </div>
+                    <p id="download-hint" class="action-hint" hidden></p>
+                </div>
+            </section>
+
+            <!-- 右欄（5 欄）：牌面內容設定 -->
+            <section class="controls-column" aria-label="牌面設定">
+                <form id="sign-form" class="glass-card controls-card" novalidate>
+                    <div class="card-accent-bar" aria-hidden="true"></div>
+
+                    <div class="card-header">
+                        <h2>牌面內容設定 <span class="en-tag">Sign Customization</span></h2>
+                    </div>
+
+                    <!-- 選擇版式：只保留版式 A 與版式 B（2 欄等寬網格） -->
+                    <div class="field-group layout-group">
+                        <div class="field-top">
+                            <label>選擇版式 <span class="en-label">Layout</span></label>
+                            <span class="field-rule">切換時保留共用英文</span>
+                        </div>
+                        <div class="layout-picker" role="group" aria-label="選擇版式">
+                            <button type="button" class="layout-card" data-layout="A" aria-pressed="false">
+                                <span class="layout-card-thumb">
+                                    <img src="assets/layout-A.jpeg" alt="版式 A 示意圖">
+                                </span>
+                                <span class="layout-card-meta">
+                                    <span class="layout-card-title">版式 A</span>
+                                    <span class="layout-card-sub">左・中・右三欄</span>
+                                </span>
+                            </button>
+                            <button type="button" class="layout-card" data-layout="B" aria-pressed="true">
+                                <span class="layout-card-thumb">
+                                    <img src="assets/layout-B.jpeg" alt="版式 B 示意圖">
+                                </span>
+                                <span class="layout-card-meta">
+                                    <span class="layout-card-title">版式 B</span>
+                                    <span class="layout-card-sub">兩行橫排中文</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 第 1 層：共用上方英文 -->
+                    <div class="field-group" data-field="english">
+                        <div class="field-top">
+                            <label for="input-english">
+                                上方英文 <span class="en-label">Upper English</span>
+                                <span id="rule-english" class="field-rule">（最多 8 字）</span>
+                            </label>
+                            <div class="field-controls">
+                                <span id="count-english" class="char-count">0 / 8</span>
+                                <div class="color-toggle" role="group" aria-label="上方英文顏色">
+                                    <button type="button" class="color-btn color-btn-red" data-field="english"
+                                        data-color="red" aria-pressed="false">
+                                        <span class="swatch swatch-red"></span>紅
+                                    </button>
+                                    <button type="button" class="color-btn color-btn-blue" data-field="english"
+                                        data-color="blue" aria-pressed="true">
+                                        <span class="swatch swatch-blue"></span>藍
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <input id="input-english" type="text" inputmode="latin" autocomplete="off"
+                            autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="例如：BLMCSS">
+                        <p id="error-english" class="field-error" role="alert" hidden></p>
+                    </div>
+
+                    <!-- 中文欄位固定高度插槽：版式 A／B 疊放於同一格，切換時面板高度不變 -->
+                    <div class="chinese-slot">
+                    <!-- 版式 A 中文三欄 -->
+                    <div id="fields-layout-A" class="chinese-grid" hidden>
+                        <!-- 左欄 -->
+                        <div class="field-group" data-field="left">
+                            <div class="field-top">
+                                <label for="input-left">左欄中文 <span class="en-label">Left</span> <span class="field-rule">（1 字）</span></label>
+                                <div class="field-controls">
+                                    <span id="count-left" class="char-count">0 / 1</span>
+                                    <div class="color-toggle" role="group" aria-label="左欄中文顏色">
+                                        <button type="button" class="color-btn color-btn-red" data-field="left"
+                                            data-color="red" aria-pressed="true">
+                                            <span class="swatch swatch-red"></span>紅
+                                        </button>
+                                        <button type="button" class="color-btn color-btn-blue" data-field="left"
+                                            data-color="blue" aria-pressed="false">
+                                            <span class="swatch swatch-blue"></span>藍
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <input id="input-left" type="text" autocomplete="off" placeholder="例如：我">
+                            <p id="error-left" class="field-error" role="alert" hidden></p>
+                        </div>
+
+                        <!-- 中欄 -->
+                        <div class="field-group" data-field="middle">
+                            <div class="field-top">
+                                <label for="input-middle">中欄中文 <span class="en-label">Center</span> <span class="field-rule">（1–3 字）</span></label>
+                                <div class="field-controls">
+                                    <span id="count-middle" class="char-count">0 / 3</span>
+                                    <div class="color-toggle" role="group" aria-label="中欄中文顏色">
+                                        <button type="button" class="color-btn color-btn-red" data-field="middle"
+                                            data-color="red" aria-pressed="false">
+                                            <span class="swatch swatch-red"></span>紅
+                                        </button>
+                                        <button type="button" class="color-btn color-btn-blue" data-field="middle"
+                                            data-color="blue" aria-pressed="true">
+                                            <span class="swatch swatch-blue"></span>藍
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <input id="input-middle" type="text" autocomplete="off" placeholder="例如：呂中">
+                            <p id="error-middle" class="field-error" role="alert" hidden></p>
+                        </div>
+
+                        <!-- 右欄 -->
+                        <div class="field-group" data-field="right">
+                            <div class="field-top">
+                                <label for="input-right">右欄中文 <span class="en-label">Right</span> <span class="field-rule">（1 字）</span></label>
+                                <div class="field-controls">
+                                    <span id="count-right" class="char-count">0 / 1</span>
+                                    <div class="color-toggle" role="group" aria-label="右欄中文顏色">
+                                        <button type="button" class="color-btn color-btn-red" data-field="right"
+                                            data-color="red" aria-pressed="true">
+                                            <span class="swatch swatch-red"></span>紅
+                                        </button>
+                                        <button type="button" class="color-btn color-btn-blue" data-field="right"
+                                            data-color="blue" aria-pressed="false">
+                                            <span class="swatch swatch-blue"></span>藍
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <input id="input-right" type="text" autocomplete="off" placeholder="例如：愛">
+                            <p id="error-right" class="field-error" role="alert" hidden></p>
+                        </div>
+                    </div>
+
+                    <!-- 版式 B 中文兩行（第 2、3 層） -->
+                    <div id="fields-layout-B" class="chinese-grid">
+                        <!-- 第 2 層 -->
+                        <div class="field-group" data-field="row2">
+                            <div class="field-top">
+                                <label for="input-row2">第 2 層中文 <span class="en-label">Middle Chinese</span></label>
+                                <div class="field-controls">
+                                    <span id="count-row2" class="char-count">0 / 6</span>
+                                    <div class="color-toggle" role="group" aria-label="第 2 層中文顏色">
+                                        <button type="button" class="color-btn color-btn-red" data-field="row2"
+                                            data-color="red" aria-pressed="false">
+                                            <span class="swatch swatch-red"></span>紅
+                                        </button>
+                                        <button type="button" class="color-btn color-btn-blue" data-field="row2"
+                                            data-color="blue" aria-pressed="true">
+                                            <span class="swatch swatch-blue"></span>藍
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <input id="input-row2" type="text" autocomplete="off" placeholder="例如：我最愛">
+                            <p id="error-row2" class="field-error" role="alert" hidden></p>
+                        </div>
+
+                        <!-- 第 3 層 -->
+                        <div class="field-group" data-field="row3">
+                            <div class="field-top">
+                                <label for="input-row3">第 3 層中文 <span class="en-label">Bottom Chinese</span></label>
+                                <div class="field-controls">
+                                    <span id="count-row3" class="char-count">0 / 6</span>
+                                    <div class="color-toggle" role="group" aria-label="第 3 層中文顏色">
+                                        <button type="button" class="color-btn color-btn-red" data-field="row3"
+                                            data-color="red" aria-pressed="true">
+                                            <span class="swatch swatch-red"></span>紅
+                                        </button>
+                                        <button type="button" class="color-btn color-btn-blue" data-field="row3"
+                                            data-color="blue" aria-pressed="false">
+                                            <span class="swatch swatch-blue"></span>藍
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <input id="input-row3" type="text" autocomplete="off" placeholder="例如：靚老婆">
+                            <p id="error-row3" class="field-error" role="alert" hidden></p>
+                        </div>
+                    </div>
+                    </div>
+
+                    <!-- 筆畫描邊粗細 -->
+                    <div class="field-group stroke-group">
+                        <div class="field-top">
+                            <label for="input-stroke">筆畫描邊粗細 <span class="en-label">Stroke Weight</span></label>
+                            <button id="btn-reset-stroke" type="button" class="btn-reset-stroke" title="點擊重設為預設 1.5×">
+                                預設 (1.5×)
+                            </button>
+                        </div>
+                        <div class="stroke-slider-row">
+                            <button id="btn-stroke-dec" type="button" class="btn-step" aria-label="減少描邊粗度">−</button>
+                            <input id="input-stroke" type="range" min="0" max="3" step="0.1" value="1.5">
+                            <button id="btn-stroke-inc" type="button" class="btn-step" aria-label="增加描邊粗度">+</button>
+                        </div>
+                        <div class="stroke-ticks" aria-hidden="true">
+                            <span>0.0×</span>
+                            <span>1.5× (預設)</span>
+                            <span>3.0×</span>
+                        </div>
+                    </div>
+
+                    <!-- SVG 向量提示框 -->
+                    <div class="info-note">
+                        <span class="info-icon" aria-hidden="true">🚐</span>
+                        <p><strong>SVG 向量提示：</strong>透過 <code>opentype.js</code> 將文字轉為純 <code>&lt;path&gt;</code>，無字型缺失、任意縮放不失真。</p>
+                    </div>
+                </form>
+            </section>
+
+            <!-- 底部全寬（12 欄）：港式金句靈感庫 -->
+            <section class="presets-section" aria-label="港式金句靈感庫">
+                <div class="glass-card presets-card">
+                    <div class="card-header">
+                        <h2>港式金句靈感庫 <span class="en-tag">HK Slang Presets</span></h2>
+                        <span class="preset-subhint">點擊一鍵套用</span>
+                    </div>
+                    <div id="presets-grid" class="presets-grid" role="group" aria-label="港式金句範本">
+                        <!-- 由 js/main.js 動態渲染 8 組香港特色範本 -->
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <p>純前端製作 · <a href="LICENSES/">字型與授權 (LICENSES)</a> · 香港街頭文化特色 · Credit: <a href="https://github.com/leowongteacher?tab=repositories" target="_blank" rel="noopener noreferrer">Leowongteacher</a></p>
+        </footer>
+    </div>
+
+    <script src="lib/opentype.min.js"></script>
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>

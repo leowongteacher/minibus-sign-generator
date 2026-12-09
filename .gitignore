@@ -1,0 +1,21 @@
+# 原始大型字型與建置中繼檔（超過 GitHub 建議大小或非執行期必須）
+fonts/TW-Kai-98_1.ttf
+fonts/Free-HK-Kai_4700-v1.02.ttf
+fonts/merged.ttf
+fonts/tw-patch.ttf
+
+# 開發期間排版參考圖（未在網頁執行期引用，避免公開倉庫潛在版權爭議）
+assets/love-wife.jpg
+assets/sample-C.jpeg
+assets/sample-D.jpeg
+assets/sample-E.jpeg
+assets/sample-F.jpeg
+assets/sample-G.jpeg
+assets/i-love-blmcss-vectorizer.svg
+
+# 系統與開發工具暫存檔
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.vscode/
