@@ -2,7 +2,7 @@
 
 純前端（HTML + CSS + JavaScript，無需後端、不用框架）的「香港小巴牌 Generator」網頁，採用**深宵香港霓虹紅 Van（Hong Kong Midnight Neon）**與**專線綠 Van（Green Line）**雙主題暗黑玻璃擬態介面。輸入英文與繁體中文後可即時預覽 2D 向量與香港夜景實景效果，並匯出純 `<path>` 向量 SVG、高解像度 PNG 或一鍵複製到剪貼簿。
 
-- **GitHub 專案**：https://github.com/leowongteacher/minibus-sign-generator
+- **網站連結**：[https://github.com/leowongteacher/minibus-sign-generator](https://leowongteacher.github.io/minibus-sign-generator/)
 - **作者**：[Leowongteacher](https://github.com/leowongteacher)
 
 ---
