@@ -162,6 +162,10 @@ const dom = {
   btnResetStroke: document.getElementById('btn-reset-stroke'),
   btnStrokeDec: document.getElementById('btn-stroke-dec'),
   btnStrokeInc: document.getElementById('btn-stroke-inc'),
+  inputEnSpacing: document.getElementById('input-en-spacing'),
+  btnResetEnSpacing: document.getElementById('btn-reset-en-spacing'),
+  btnEnSpacingDec: document.getElementById('btn-en-spacing-dec'),
+  btnEnSpacingInc: document.getElementById('btn-en-spacing-inc'),
   inputs: {
     english: document.getElementById('input-english'),
     left: document.getElementById('input-left'),
@@ -198,6 +202,7 @@ const appState = {
   currentSvg: '',
   isValid: false,
   strokeScale: CONFIG.stroke.defaultScale,
+  englishSpacingScale: CONFIG.englishSpacing.defaultScale,
   copyResetTimer: null,
   sharedEnglish: {
     text: CONFIG.layouts[CONFIG.defaultLayout].sample.english,
@@ -353,29 +358,55 @@ function refreshAllCharCounts() {
 }
 
 /**
+ * 共用滑桿數值正規化、進度條同步與重設按鈕文字更新。
+ */
+function updateScaleSliderDisplay(scaleValue, sliderCfg, inputEl, resetBtnEl, zeroLabel) {
+  const min = sliderCfg.minScale;
+  const max = sliderCfg.maxScale;
+  const raw = Number.isFinite(scaleValue) ? scaleValue : sliderCfg.defaultScale;
+  const num = Math.round(Math.min(max, Math.max(min, raw)) * 10) / 10;
+
+  if (inputEl) {
+    inputEl.value = String(num);
+    const pct = ((num - min) / (max - min)) * 100;
+    inputEl.style.setProperty('--slider-progress', `${pct.toFixed(1)}%`);
+  }
+  if (resetBtnEl) {
+    if (num === 0 && zeroLabel) {
+      resetBtnEl.textContent = zeroLabel;
+    } else if (Math.abs(num - sliderCfg.defaultScale) < 0.05) {
+      resetBtnEl.textContent = `預設 (${sliderCfg.defaultScale.toFixed(1)}×)`;
+    } else {
+      resetBtnEl.textContent = `${num.toFixed(1)}× · 重設`;
+    }
+  }
+  return num;
+}
+
+/**
  * 更新描邊粗度滑桿進度條、微調數值與顯示標籤。
  */
 function updateStrokeDisplay(scaleValue) {
-  const min = CONFIG.stroke.minScale;
-  const max = CONFIG.stroke.maxScale;
-  const raw = Number.isFinite(scaleValue) ? scaleValue : CONFIG.stroke.defaultScale;
-  const num = Math.round(Math.min(max, Math.max(min, raw)) * 10) / 10;
+  appState.strokeScale = updateScaleSliderDisplay(
+    scaleValue,
+    CONFIG.stroke,
+    dom.inputStroke,
+    dom.btnResetStroke,
+    '無描邊 (0.0×)'
+  );
+}
 
-  appState.strokeScale = num;
-  if (dom.inputStroke) {
-    dom.inputStroke.value = String(num);
-    const pct = ((num - min) / (max - min)) * 100;
-    dom.inputStroke.style.setProperty('--slider-progress', `${pct.toFixed(1)}%`);
-  }
-  if (dom.btnResetStroke) {
-    if (num === 0) {
-      dom.btnResetStroke.textContent = '無描邊 (0.0×)';
-    } else if (Math.abs(num - CONFIG.stroke.defaultScale) < 0.05) {
-      dom.btnResetStroke.textContent = `預設 (${CONFIG.stroke.defaultScale.toFixed(1)}×)`;
-    } else {
-      dom.btnResetStroke.textContent = `${num.toFixed(1)}× · 重設`;
-    }
-  }
+/**
+ * 更新英文字距闊度滑桿進度條、微調數值與顯示標籤。
+ */
+function updateEnSpacingDisplay(scaleValue) {
+  appState.englishSpacingScale = updateScaleSliderDisplay(
+    scaleValue,
+    CONFIG.englishSpacing,
+    dom.inputEnSpacing,
+    dom.btnResetEnSpacing,
+    '最緊密 (0.0×)'
+  );
 }
 
 /**
@@ -535,6 +566,7 @@ function getSignState() {
         row3: appState.byLayout.B.colors.row3,
       },
       strokeScale: appState.strokeScale,
+      englishSpacingScale: appState.englishSpacingScale,
     };
   }
 
@@ -551,6 +583,7 @@ function getSignState() {
       right: appState.byLayout.A.colors.right,
     },
     strokeScale: appState.strokeScale,
+    englishSpacingScale: appState.englishSpacingScale,
   };
 }
 
@@ -709,36 +742,55 @@ function bindEvents() {
     });
   });
 
-  if (dom.inputStroke) {
-    dom.inputStroke.min = String(CONFIG.stroke.minScale);
-    dom.inputStroke.max = String(CONFIG.stroke.maxScale);
-    dom.inputStroke.step = String(CONFIG.stroke.step);
-    dom.inputStroke.addEventListener('input', () => {
-      updateStrokeDisplay(parseFloat(dom.inputStroke.value));
-      updatePreview();
-    });
-  }
+  const bindScaleSlider = (sliderCfg, inputEl, decBtnEl, incBtnEl, resetBtnEl, getVal, updateFn) => {
+    if (inputEl) {
+      inputEl.min = String(sliderCfg.minScale);
+      inputEl.max = String(sliderCfg.maxScale);
+      inputEl.step = String(sliderCfg.step);
+      inputEl.addEventListener('input', () => {
+        updateFn(parseFloat(inputEl.value));
+        updatePreview();
+      });
+    }
+    if (decBtnEl) {
+      decBtnEl.addEventListener('click', () => {
+        updateFn(getVal() - sliderCfg.step);
+        updatePreview();
+      });
+    }
+    if (incBtnEl) {
+      incBtnEl.addEventListener('click', () => {
+        updateFn(getVal() + sliderCfg.step);
+        updatePreview();
+      });
+    }
+    if (resetBtnEl) {
+      resetBtnEl.addEventListener('click', () => {
+        updateFn(sliderCfg.defaultScale);
+        updatePreview();
+      });
+    }
+  };
 
-  if (dom.btnStrokeDec) {
-    dom.btnStrokeDec.addEventListener('click', () => {
-      updateStrokeDisplay(appState.strokeScale - CONFIG.stroke.step);
-      updatePreview();
-    });
-  }
+  bindScaleSlider(
+    CONFIG.stroke,
+    dom.inputStroke,
+    dom.btnStrokeDec,
+    dom.btnStrokeInc,
+    dom.btnResetStroke,
+    () => appState.strokeScale,
+    updateStrokeDisplay
+  );
 
-  if (dom.btnStrokeInc) {
-    dom.btnStrokeInc.addEventListener('click', () => {
-      updateStrokeDisplay(appState.strokeScale + CONFIG.stroke.step);
-      updatePreview();
-    });
-  }
-
-  if (dom.btnResetStroke) {
-    dom.btnResetStroke.addEventListener('click', () => {
-      updateStrokeDisplay(CONFIG.stroke.defaultScale);
-      updatePreview();
-    });
-  }
+  bindScaleSlider(
+    CONFIG.englishSpacing,
+    dom.inputEnSpacing,
+    dom.btnEnSpacingDec,
+    dom.btnEnSpacingInc,
+    dom.btnResetEnSpacing,
+    () => appState.englishSpacingScale,
+    updateEnSpacingDisplay
+  );
 
   dom.btnDownloadSvg.addEventListener('click', () => {
     if (!appState.isValid || !appState.currentSvg) return;
@@ -833,6 +885,7 @@ function init() {
   renderPresetsGrid();
   syncLayoutUi(CONFIG.defaultLayout);
   updateStrokeDisplay(CONFIG.stroke.defaultScale);
+  updateEnSpacingDisplay(CONFIG.englishSpacing.defaultScale);
   updatePreview();
   bindEvents();
   loadFonts();

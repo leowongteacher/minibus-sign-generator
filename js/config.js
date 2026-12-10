@@ -46,6 +46,14 @@ export const CONFIG = {
     step: 0.1,
   },
 
+  // 英文字距闊度設定（預設 1.0×，範圍 0.0× 緊密至 2.0× 加闊）
+  englishSpacing: {
+    defaultScale: 1.0,
+    minScale: 0,
+    maxScale: 2.0,
+    step: 0.1,
+  },
+
   defaultLayout: 'B',
 
   // 各版式獨立排版與範本設定
@@ -69,7 +77,7 @@ export const CONFIG = {
         maxGap: 14.0,
         allowSpace: true,
         spaceWidthRatio: 0.35,
-        strokeWidth: 0.16,
+        strokeWidth: 0.26,
         maxLength: 20,
         defaultColor: 'blue',
       },
@@ -196,7 +204,7 @@ export const CONFIG = {
         maxGap: 12.0,
         allowSpace: true,
         spaceWidthRatio: 0.35,
-        strokeWidth: 0.14,
+        strokeWidth: 0.26,
         maxLength: 20,
         defaultColor: 'blue',
       },
