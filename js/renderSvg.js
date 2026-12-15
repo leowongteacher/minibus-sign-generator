@@ -693,9 +693,11 @@ export function renderPlateFrameSvg(config = CONFIG) {
  * @param {object} state
  * @param {{ enFont: object, zhFont: object } | null} fonts
  * @param {object} [config]
+ * @param {{ includeFrame?: boolean }} [options]
  * @returns {string}
  */
-export function renderSignSvg(layoutId, state, fonts, config = CONFIG) {
+export function renderSignSvg(layoutId, state, fonts, config = CONFIG, options = {}) {
+  const { includeFrame = true } = options;
   if (!fonts) {
     return renderPlateFrameSvg(config);
   }
@@ -711,10 +713,11 @@ export function renderSignSvg(layoutId, state, fonts, config = CONFIG) {
   const strokeScale = Math.max(0, rawStrokeScale);
 
   const contentElements = renderer(state, fonts, layoutCfg, config, strokeScale);
+  const frameLines = includeFrame ? [`  ${buildBorderRect(config)}`] : [];
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${config.plate.width}mm" height="${config.plate.height}mm" viewBox="0 0 ${config.plate.width} ${config.plate.height}">`,
-    `  ${buildBorderRect(config)}`,
+    ...frameLines,
     ...contentElements.map((el) => `  ${el}`),
     '</svg>',
     '',

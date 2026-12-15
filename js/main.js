@@ -794,7 +794,14 @@ function bindEvents() {
 
   dom.btnDownloadSvg.addEventListener('click', () => {
     if (!appState.isValid || !appState.currentSvg) return;
-    downloadSvg(appState.currentSvg, CONFIG.export.svgFilename);
+    const textOnlySvg = renderSignSvg(
+      appState.layoutId,
+      getSignState(),
+      appState.fonts,
+      CONFIG,
+      { includeFrame: false }
+    );
+    downloadSvg(textOnlySvg, CONFIG.export.svgFilename);
   });
 
   dom.btnDownloadPng.addEventListener('click', async () => {
