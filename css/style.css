@@ -79,7 +79,7 @@ body {
   z-index: 1;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 20px 20px 30px;
+  padding: 14px 20px 26px;
 }
 
 /* =========================================================
@@ -89,8 +89,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 18px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
 .header-top-row {
@@ -682,13 +682,32 @@ body {
 }
 
 /* =========================================================
-   匯出按鈕組（SVG / PNG / Quick Copy）
+   匯出按鈕組（SVG / PNG / Quick Copy / 下一步 3D 建模）
    ========================================================= */
 .export-controls {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: 14px;
+}
+
+.seg-btn-3d {
+  color: #7dd3fc;
+}
+
+.btn-enter-3d {
+  width: 100%;
+  background: linear-gradient(135deg, rgba(0, 210, 255, 0.22) 0%, rgba(29, 78, 216, 0.42) 60%, rgba(255, 42, 85, 0.25) 100%);
+  border: 1.5px solid rgba(0, 210, 255, 0.65);
+  color: #ffffff;
+  box-shadow:
+    0 4px 18px rgba(0, 210, 255, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.btn-enter-3d:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow: 0 0 22px var(--accent-secondary-glow);
 }
 
 .download-actions {
@@ -779,17 +798,227 @@ body {
 }
 
 /* =========================================================
-   港式金句靈感庫 (HK Slang Presets)
+   兩步驟導覽條（① 設計小巴牌 → ② 3D 鎖匙扣輸出）
    ========================================================= */
-.preset-subhint {
-  font-size: 0.76rem;
-  color: var(--text-secondary);
+.workflow-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
-.presets-grid {
+.stepper-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-secondary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+
+.stepper-btn:hover {
+  border-color: rgba(0, 210, 255, 0.55);
+  color: var(--text-primary);
+}
+
+.stepper-btn[aria-pressed="true"] {
+  border-color: var(--accent-secondary);
+  background: linear-gradient(135deg, rgba(0, 210, 255, 0.18), rgba(255, 42, 85, 0.12));
+  color: #ffffff;
+  box-shadow: 0 0 16px var(--accent-secondary-glow);
+}
+
+[data-theme="green"] .stepper-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(16, 185, 129, 0.16));
+}
+
+.stepper-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.stepper-btn[aria-pressed="true"] .stepper-num {
+  background: var(--accent-secondary);
+  color: #07101e;
+}
+
+.stepper-text {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.18;
+}
+
+.stepper-text strong {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.stepper-text small {
+  font-size: 0.69rem;
+  font-weight: 500;
+  opacity: 0.82;
+}
+
+.stepper-arrow {
+  color: var(--text-secondary);
+  font-weight: 800;
+  font-size: 0.95rem;
+  opacity: 0.7;
+}
+
+/* =========================================================
+   首屏港式金句跑馬燈靈感列 (HK Slang Marquee)
+   ========================================================= */
+.presets-marquee-bar {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.presets-marquee-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.presets-bar-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #ffefcf;
+  white-space: nowrap;
+}
+
+.btn-preset-util {
+  appearance: none;
+  border: 1px solid rgba(0, 210, 255, 0.42);
+  background: rgba(0, 210, 255, 0.14);
+  color: #d4f8ff;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-preset-util:hover {
+  background: rgba(0, 210, 255, 0.25);
+  box-shadow: 0 0 10px var(--accent-secondary-glow);
+}
+
+.btn-preset-pause {
+  padding: 4px 8px;
+  border-color: rgba(148, 163, 184, 0.32);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+.btn-preset-pause[aria-pressed="true"] {
+  border-color: var(--accent-amber);
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+}
+
+.presets-marquee-viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+
+.presets-marquee-track {
+  display: inline-flex;
+  width: max-content;
+  align-items: center;
+  animation: hkMarqueeScroll 46s linear infinite;
+}
+
+.presets-marquee-group {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  padding-right: 8px;
+}
+
+.presets-marquee-viewport:hover .presets-marquee-track,
+.presets-marquee-viewport:focus-within .presets-marquee-track {
+  animation-play-state: paused;
+}
+
+.presets-marquee-viewport.is-paused {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.presets-marquee-viewport.is-paused::-webkit-scrollbar {
+  display: none;
+}
+
+.presets-marquee-viewport.is-paused .presets-marquee-track {
+  animation: none;
+  transform: none;
+}
+
+.presets-marquee-viewport.is-paused .presets-marquee-group-clone {
+  display: none;
+}
+
+@keyframes hkMarqueeScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presets-marquee-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .presets-marquee-track {
+    animation: none;
+  }
+
+  .presets-marquee-group-clone {
+    display: none;
+  }
 }
 
 .preset-pill {
@@ -798,14 +1027,16 @@ body {
   background: rgba(15, 23, 42, 0.78);
   color: var(--text-primary);
   border-radius: 999px;
-  padding: 6px 13px;
+  padding: 5px 12px;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease, background-color 0.18s ease;
 }
 
@@ -1274,5 +1505,31 @@ body {
 
   .hide-xs {
     display: none;
+  }
+
+  .workflow-stepper {
+    gap: 6px;
+  }
+
+  .stepper-btn {
+    flex: 1 1 0;
+    padding: 7px 10px;
+    gap: 8px;
+  }
+
+  .stepper-text small {
+    display: none;
+  }
+
+  .presets-marquee-bar {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: 14px;
+    gap: 8px;
+    padding: 9px 11px;
+  }
+
+  .presets-marquee-controls {
+    justify-content: space-between;
   }
 }

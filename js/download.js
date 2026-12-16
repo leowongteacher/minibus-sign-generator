@@ -1,7 +1,7 @@
 /**
  * 觸發瀏覽器下載指定的 Blob 檔案並釋放暫時 URL。
  */
-function triggerBlobDownload(blob, filename) {
+export function triggerBlobDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

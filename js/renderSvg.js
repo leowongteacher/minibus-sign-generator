@@ -10,10 +10,19 @@ const MIN_HOLE_SPAN_MM = 0.18;
 const MIN_OUTER_AREA_MM2 = 0.01;
 
 /**
+ * 取得顏色鍵對應之標準色鍵（'red' 或 'blue'）。
+ */
+function resolveColorKey(colorKey, fallbackKey, colors) {
+  if (colorKey && colors[colorKey]) return colorKey;
+  if (fallbackKey && colors[fallbackKey]) return fallbackKey;
+  return 'blue';
+}
+
+/**
  * 取得顏色鍵對應之色碼。
  */
 function resolveColor(colorKey, fallbackKey, colors) {
-  return colors[colorKey] || colors[fallbackKey] || '#1A3FBF';
+  return colors[resolveColorKey(colorKey, fallbackKey, colors)] || '#1A3FBF';
 }
 
 /**
@@ -150,12 +159,12 @@ function flattenPathToPolygons(rawPath, tol = FLATTEN_TOLERANCE_MM) {
 }
 
 /**
- * 使用 ClipperLib 將字形路徑向外擴張（strokeWidth / 2）並聯集，回傳純填色 SVG path 資料。
- * 讓匯出的 SVG 無需依賴 stroke-width，轉存 DXF 匯入 CAD（如 Onshape）時仍保有完整粗細。
+ * 使用 ClipperLib 將字形路徑清理、簡化並依需求向外擴張（strokeWidth / 2），
+ * 回傳單位為 (mm * CLIPPER_SCALE) 的純填色閉合多邊形陣列。
  */
-function bakeStrokeToPathData(rawPath, strokeWidth, decimals) {
+function buildGlyphPolygons(rawPath, strokeWidth) {
   const ClipperLib = globalThis.ClipperLib;
-  if (!ClipperLib || strokeWidth <= 0) {
+  if (!ClipperLib || !rawPath) {
     return null;
   }
 
@@ -177,17 +186,20 @@ function bakeStrokeToPathData(rawPath, strokeWidth, decimals) {
     return null;
   }
 
-  const co = new ClipperLib.ClipperOffset(2.0, FLATTEN_TOLERANCE_MM * CLIPPER_SCALE);
-  co.AddPaths(simplified, ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon);
-  const solution = new ClipperLib.Paths();
-  co.Execute(solution, (strokeWidth / 2) * CLIPPER_SCALE);
-
-  if (!solution || solution.length === 0) {
-    return null;
+  let candidatePaths = simplified;
+  if (strokeWidth > 0) {
+    const co = new ClipperLib.ClipperOffset(2.0, FLATTEN_TOLERANCE_MM * CLIPPER_SCALE);
+    co.AddPaths(simplified, ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon);
+    const solution = new ClipperLib.Paths();
+    co.Execute(solution, (strokeWidth / 2) * CLIPPER_SCALE);
+    if (!solution || solution.length === 0) {
+      return null;
+    }
+    candidatePaths = solution;
   }
 
-  // 簡化微線段並過濾因高倍率描邊擠壓產生的極細內孔／碎點，避免 CAD（如 Onshape）匯入破面
-  const cleanedSolution = ClipperLib.Clipper.CleanPolygons(solution, CAD_CLEAN_TOLERANCE_MM * CLIPPER_SCALE);
+  // 簡化微線段並過濾因高倍率描邊擠壓產生的極細內孔／碎點，避免 CAD（如 Onshape）或 3D 網格匯入破面
+  const cleanedSolution = ClipperLib.Clipper.CleanPolygons(candidatePaths, CAD_CLEAN_TOLERANCE_MM * CLIPPER_SCALE);
   const validPolys = cleanedSolution.filter((poly) => {
     if (poly.length < 3) return false;
     const areaMm2 = ClipperLib.Clipper.Area(poly) / (CLIPPER_SCALE * CLIPPER_SCALE);
@@ -208,7 +220,19 @@ function bakeStrokeToPathData(rawPath, strokeWidth, decimals) {
     return areaMm2 >= MIN_OUTER_AREA_MM2 && spanMm >= 0.05;
   });
 
-  if (validPolys.length === 0) {
+  return validPolys.length > 0 ? validPolys : null;
+}
+
+/**
+ * 使用 ClipperLib 將字形路徑向外擴張（strokeWidth / 2）並聯集，回傳純填色 SVG path 資料。
+ * 讓匯出的 SVG 無需依賴 stroke-width，轉存 DXF 匯入 CAD（如 Onshape）時仍保有完整粗細。
+ */
+function bakeStrokeToPathData(rawPath, strokeWidth, decimals) {
+  if (strokeWidth <= 0) {
+    return null;
+  }
+  const validPolys = buildGlyphPolygons(rawPath, strokeWidth);
+  if (!validPolys) {
     return null;
   }
 
@@ -254,10 +278,21 @@ function buildPathElement(rawPath, color, strokeWidth, config) {
 }
 
 /**
+ * 處理單一字形輸出：若有提供 collector 則直接傳遞原始路徑與色鍵，否則回傳 SVG <path> 字串。
+ */
+function emitGlyphElement(rawPath, colorKey, colorHex, strokeWidth, config, collector) {
+  if (collector) {
+    collector(rawPath, colorKey, strokeWidth);
+    return '';
+  }
+  return buildPathElement(rawPath, colorHex, strokeWidth, config);
+}
+
+/**
  * 在指定欄位（box）內以字形 bounding box 縮放並置中繪製單一中文字 <path>。
  * 若字元不在字庫內，回傳空字串使該位置留空。
  */
-function renderChineseCharInBox(font, ch, box, color, layoutCfg, config, strokeScale) {
+function renderChineseCharInBox(font, ch, box, colorKey, colorHex, layoutCfg, config, strokeScale, collector) {
   if (!ch || !hasGlyph(font, ch)) {
     return '';
   }
@@ -287,7 +322,7 @@ function renderChineseCharInBox(font, ch, box, color, layoutCfg, config, strokeS
 
   bakePathTransform(rawPath, scaleX, scaleY, originX, originY);
 
-  return buildPathElement(rawPath, color, effectiveStroke, config);
+  return emitGlyphElement(rawPath, colorKey, colorHex, effectiveStroke, config, collector);
 }
 
 /**
@@ -297,11 +332,13 @@ function renderChineseCharInBox(font, ch, box, color, layoutCfg, config, strokeS
 function renderEnglishRow(
   enFont,
   text,
-  color,
+  colorKey,
+  colorHex,
   eng,
   config,
   strokeScale,
-  spacingScale = config.englishSpacing.defaultScale
+  spacingScale = config.englishSpacing.defaultScale,
+  collector = null
 ) {
   const chars = Array.from(text || '');
   if (chars.length === 0 || !enFont) {
@@ -389,7 +426,7 @@ function renderEnglishRow(
       const originX = targetLeft - slot.bbox.x1 * scaleX;
       const rawPath = enFont.getPath(slot.ch, 0, 0, REF_FONT_SIZE);
       bakePathTransform(rawPath, scaleX, scaleY, originX, originY);
-      const el = buildPathElement(rawPath, color, effectiveStroke, config);
+      const el = emitGlyphElement(rawPath, colorKey, colorHex, effectiveStroke, config, collector);
       if (el) elements.push(el);
     }
     return elements;
@@ -423,7 +460,7 @@ function renderEnglishRow(
       const originX = cursorX - slot.bbox.x1 * scaleX;
       const rawPath = enFont.getPath(slot.ch, 0, 0, REF_FONT_SIZE);
       bakePathTransform(rawPath, scaleX, scaleY, originX, originY);
-      const el = buildPathElement(rawPath, color, effectiveStroke, config);
+      const el = emitGlyphElement(rawPath, colorKey, colorHex, effectiveStroke, config, collector);
       if (el) elements.push(el);
     }
     cursorX += scaledW + gap;
@@ -454,12 +491,17 @@ function hasEnglishText(state) {
 /**
  * 版式 A 渲染函式（上英＋左中右三欄中文）。
  */
-function renderLayoutA(state, fonts, layoutCfg, config, strokeScale) {
+function renderLayoutA(state, fonts, layoutCfg, config, strokeScale, collector = null) {
   const colors = state?.colors || {};
-  const enColor = resolveColor(colors.english, layoutCfg.english.defaultColor, config.colors);
-  const leftColor = resolveColor(colors.left, layoutCfg.chinese.left.defaultColor, config.colors);
-  const middleColor = resolveColor(colors.middle, layoutCfg.chinese.middle.defaultColor, config.colors);
-  const rightColor = resolveColor(colors.right, layoutCfg.chinese.right.defaultColor, config.colors);
+  const enKey = resolveColorKey(colors.english, layoutCfg.english.defaultColor, config.colors);
+  const leftKey = resolveColorKey(colors.left, layoutCfg.chinese.left.defaultColor, config.colors);
+  const middleKey = resolveColorKey(colors.middle, layoutCfg.chinese.middle.defaultColor, config.colors);
+  const rightKey = resolveColorKey(colors.right, layoutCfg.chinese.right.defaultColor, config.colors);
+
+  const enColor = resolveColor(enKey, layoutCfg.english.defaultColor, config.colors);
+  const leftColor = resolveColor(leftKey, layoutCfg.chinese.left.defaultColor, config.colors);
+  const middleColor = resolveColor(middleKey, layoutCfg.chinese.middle.defaultColor, config.colors);
+  const rightColor = resolveColor(rightKey, layoutCfg.chinese.right.defaultColor, config.colors);
 
   const elements = [];
   const showEnglish = hasEnglishText(state);
@@ -469,11 +511,13 @@ function renderLayoutA(state, fonts, layoutCfg, config, strokeScale) {
       ...renderEnglishRow(
         fonts.enFont,
         state?.english || '',
+        enKey,
         enColor,
         layoutCfg.english,
         config,
         strokeScale,
-        state?.englishSpacingScale
+        state?.englishSpacingScale,
+        collector
       )
     );
   }
@@ -502,10 +546,12 @@ function renderLayoutA(state, fonts, layoutCfg, config, strokeScale) {
       fonts.zhFont,
       leftChars[0],
       shiftBox(layoutCfg.chinese.left),
+      leftKey,
       leftColor,
       layoutCfg,
       config,
-      strokeScale
+      strokeScale,
+      collector
     );
     if (leftEl) elements.push(leftEl);
 
@@ -514,10 +560,12 @@ function renderLayoutA(state, fonts, layoutCfg, config, strokeScale) {
         fonts.zhFont,
         middleChars[idx],
         shiftBox(box),
+        middleKey,
         middleColor,
         layoutCfg,
         config,
-        strokeScale
+        strokeScale,
+        collector
       );
       if (el) elements.push(el);
     });
@@ -526,10 +574,12 @@ function renderLayoutA(state, fonts, layoutCfg, config, strokeScale) {
       fonts.zhFont,
       rightChars[0],
       shiftBox(layoutCfg.chinese.right),
+      rightKey,
       rightColor,
       layoutCfg,
       config,
-      strokeScale
+      strokeScale,
+      collector
     );
     if (rightEl) elements.push(rightEl);
   }
@@ -540,11 +590,13 @@ function renderLayoutA(state, fonts, layoutCfg, config, strokeScale) {
 /**
  * 繪製版式 B 第 2、3 層中文：兩行共用同一字體大小、字高與行高，字數 > 3 自動縮小，每行均勻置中。
  */
-function renderLayoutBChineseRows(zhFont, state, layoutCfg, config, strokeScale) {
+function renderLayoutBChineseRows(zhFont, state, layoutCfg, config, strokeScale, collector = null) {
   const zh = layoutCfg.chinese;
   const colors = state?.colors || {};
-  const row2Color = resolveColor(colors.row2, zh.row2DefaultColor, config.colors);
-  const row3Color = resolveColor(colors.row3, zh.row3DefaultColor, config.colors);
+  const row2Key = resolveColorKey(colors.row2, zh.row2DefaultColor, config.colors);
+  const row3Key = resolveColorKey(colors.row3, zh.row3DefaultColor, config.colors);
+  const row2Color = resolveColor(row2Key, zh.row2DefaultColor, config.colors);
+  const row3Color = resolveColor(row3Key, zh.row3DefaultColor, config.colors);
 
   const row2Chars = Array.from(state?.row2 || '');
   const row3Chars = Array.from(state?.row3 || '');
@@ -594,7 +646,7 @@ function renderLayoutBChineseRows(zhFont, state, layoutCfg, config, strokeScale)
 
   const elements = [];
 
-  const drawRow = (items, rowY, color) => {
+  const drawRow = (items, rowY, colorKey, colorHex) => {
     const n = items.length;
     if (n === 0) return;
 
@@ -616,7 +668,7 @@ function renderLayoutBChineseRows(zhFont, state, layoutCfg, config, strokeScale)
       const originY = rowCenterY - ((item.bbox.y1 + item.bbox.y2) / 2) * sharedScaleY;
 
       bakePathTransform(item.rawPath, sharedScaleX, sharedScaleY, originX, originY);
-      const el = buildPathElement(item.rawPath, color, effectiveStroke, config);
+      const el = emitGlyphElement(item.rawPath, colorKey, colorHex, effectiveStroke, config, collector);
       if (el) elements.push(el);
     });
   };
@@ -630,8 +682,8 @@ function renderLayoutBChineseRows(zhFont, state, layoutCfg, config, strokeScale)
     offsetY = computeVerticalCenterOffset(activeBoxes, config.plate.height);
   }
 
-  drawRow(row2Items, zh.row2Y + offsetY, row2Color);
-  drawRow(row3Items, zh.row3Y + offsetY, row3Color);
+  drawRow(row2Items, zh.row2Y + offsetY, row2Key, row2Color);
+  drawRow(row3Items, zh.row3Y + offsetY, row3Key, row3Color);
 
   return elements;
 }
@@ -639,9 +691,10 @@ function renderLayoutBChineseRows(zhFont, state, layoutCfg, config, strokeScale)
 /**
  * 版式 B 渲染函式（第 1 層英文＋第 2、3 層橫排中文）。
  */
-function renderLayoutB(state, fonts, layoutCfg, config, strokeScale) {
+function renderLayoutB(state, fonts, layoutCfg, config, strokeScale, collector = null) {
   const colors = state?.colors || {};
-  const enColor = resolveColor(colors.english, layoutCfg.english.defaultColor, config.colors);
+  const enKey = resolveColorKey(colors.english, layoutCfg.english.defaultColor, config.colors);
+  const enColor = resolveColor(enKey, layoutCfg.english.defaultColor, config.colors);
   const elements = [];
 
   if (fonts?.enFont && hasEnglishText(state)) {
@@ -649,17 +702,19 @@ function renderLayoutB(state, fonts, layoutCfg, config, strokeScale) {
       ...renderEnglishRow(
         fonts.enFont,
         state?.english || '',
+        enKey,
         enColor,
         layoutCfg.english,
         config,
         strokeScale,
-        state?.englishSpacingScale
+        state?.englishSpacingScale,
+        collector
       )
     );
   }
 
   if (fonts?.zhFont) {
-    elements.push(...renderLayoutBChineseRows(fonts.zhFont, state, layoutCfg, config, strokeScale));
+    elements.push(...renderLayoutBChineseRows(fonts.zhFont, state, layoutCfg, config, strokeScale, collector));
   }
 
   return elements;
@@ -722,4 +777,59 @@ export function renderSignSvg(layoutId, state, fonts, config = CONFIG, options =
     '</svg>',
     '',
   ].join('\n');
+}
+
+/**
+ * 依指定版式產生依顏色分組（red / blue）的 2D 封閉多邊形集合，供 3D 鎖匙扣幾何建構使用。
+ *
+ * @param {'A'|'B'|string} layoutId
+ * @param {object} state
+ * @param {{ enFont: object, zhFont: object } | null} fonts
+ * @param {object} [config]
+ * @returns {{ plateWidth: number, plateHeight: number, cornerRadius: number, clipperScale: number, colors: { red: Array, blue: Array } }}
+ */
+export function buildSignPolygons(layoutId, state, fonts, config = CONFIG) {
+  const buckets = {
+    red: [],
+    blue: [],
+  };
+
+  if (!fonts) {
+    return {
+      plateWidth: config.plate.width,
+      plateHeight: config.plate.height,
+      cornerRadius: config.border.rx,
+      clipperScale: CLIPPER_SCALE,
+      colors: buckets,
+    };
+  }
+
+  const activeId = config.layouts[layoutId] ? layoutId : config.defaultLayout;
+  const layoutCfg = config.layouts[activeId];
+  const renderer = LAYOUT_RENDERERS[activeId] || LAYOUT_RENDERERS[config.defaultLayout];
+
+  const rawStrokeScale =
+    typeof state?.strokeScale === 'number' && !Number.isNaN(state.strokeScale)
+      ? state.strokeScale
+      : config.stroke.defaultScale;
+  const strokeScale = Math.max(0, rawStrokeScale);
+
+  const collector = (rawPath, colorKey, effectiveStroke) => {
+    const polys = buildGlyphPolygons(rawPath, effectiveStroke);
+    if (!polys || polys.length === 0) return;
+    const targetKey = colorKey === 'red' ? 'red' : 'blue';
+    for (const poly of polys) {
+      buckets[targetKey].push(poly);
+    }
+  };
+
+  renderer(state, fonts, layoutCfg, config, strokeScale, collector);
+
+  return {
+    plateWidth: config.plate.width,
+    plateHeight: config.plate.height,
+    cornerRadius: config.border.rx,
+    clipperScale: CLIPPER_SCALE,
+    colors: buckets,
+  };
 }

@@ -3,6 +3,7 @@ import { loadAllFonts } from './fontLoader.js';
 import { validateSignInput, formatMissingMessage } from './glyphCheck.js';
 import { renderSignSvg, renderPlateFrameSvg } from './renderSvg.js';
 import { downloadSvg, downloadPng, copyPngToClipboard } from './download.js';
+import { initKeychain3d } from './keychain3d.js';
 
 /**
  * 內建 8 組香港特色金句靈感範本（點擊即套用至對應版式與配色）。
@@ -143,6 +144,7 @@ const HK_PRESETS = [
 ];
 
 const dom = {
+  headerStatusRow: document.getElementById('header-status-row'),
   fontStatus: document.getElementById('font-status'),
   plateStage: document.getElementById('plate-stage'),
   previewContainer: document.getElementById('preview-container'),
@@ -150,7 +152,16 @@ const dom = {
   btnDownloadPng: document.getElementById('btn-download-png'),
   btnCopyPng: document.getElementById('btn-copy-png'),
   copyBtnLabel: document.getElementById('copy-btn-label'),
+  btnEnter3d: document.getElementById('btn-enter-3d'),
+  btnBackToDesign: document.getElementById('btn-back-to-design'),
   downloadHint: document.getElementById('download-hint'),
+  previewColumn: document.getElementById('preview-column'),
+  controlsColumn: document.getElementById('controls-column'),
+  keychain3dSection: document.getElementById('keychain-3d-section'),
+  stepBtns: document.querySelectorAll('.stepper-btn[data-workflow-step]'),
+  btnRandomPreset: document.getElementById('btn-random-preset'),
+  btnToggleMarquee: document.getElementById('btn-toggle-marquee'),
+  marqueeViewport: document.getElementById('presets-marquee-viewport'),
   presetsGrid: document.getElementById('presets-grid'),
   themeBtns: document.querySelectorAll('.theme-btn'),
   previewModeBtns: document.querySelectorAll('.seg-btn[data-preview-mode]'),
@@ -194,9 +205,11 @@ const dom = {
 
 const appState = {
   layoutId: CONFIG.defaultLayout,
+  workflowStep: 'design',
   theme: 'midnight',
   previewMode: '2d',
-  activePresetId: 'love-wife',
+  activePresetId: 'blmcss',
+  marqueePaused: false,
   fonts: null,
   isLoadingFonts: false,
   currentSvg: '',
@@ -227,6 +240,14 @@ const appState = {
  * 設定字型載入狀態膠囊樣式、文字與可選的重新載入按鈕。
  */
 function setStatusBanner(type, message, options = {}) {
+  if (type === 'ready') {
+    if (dom.fontStatus) dom.fontStatus.hidden = true;
+    if (dom.headerStatusRow) dom.headerStatusRow.hidden = true;
+    return;
+  }
+
+  if (dom.headerStatusRow) dom.headerStatusRow.hidden = false;
+  if (dom.fontStatus) dom.fontStatus.hidden = false;
   dom.fontStatus.className = `pill-badge pill-status status-${type}`;
   dom.fontStatus.replaceChildren();
 
@@ -519,31 +540,105 @@ function applyPreset(preset) {
 }
 
 /**
- * 渲染港式金句靈感庫膠囊按鈕。
+ * 切換製作流程步驟（步驟 1 設計小巴牌 <-> 步驟 2 3D 鎖匙扣輸出）。
+ */
+function setWorkflowStep(step) {
+  const nextStep = step === '3d' ? '3d' : 'design';
+  appState.workflowStep = nextStep;
+  const is3d = nextStep === '3d';
+
+  if (dom.previewColumn) dom.previewColumn.hidden = is3d;
+  if (dom.controlsColumn) dom.controlsColumn.hidden = is3d;
+  if (dom.keychain3dSection) dom.keychain3dSection.hidden = !is3d;
+
+  dom.stepBtns.forEach((btn) => {
+    btn.setAttribute('aria-pressed', btn.dataset.workflowStep === nextStep ? 'true' : 'false');
+  });
+
+  if (!is3d) {
+    setPreviewMode(appState.previewMode);
+  }
+
+  if (keychain3dController && typeof keychain3dController.setActive === 'function') {
+    keychain3dController.setActive(is3d);
+  }
+
+  const stepperEl = document.querySelector('.workflow-stepper');
+  if (stepperEl && window.scrollY > stepperEl.offsetTop) {
+    stepperEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+/**
+ * 渲染港式金句靈感庫無縫跑馬燈膠囊按鈕（正本＋複製本）。
  */
 function renderPresetsGrid() {
   if (!dom.presetsGrid) return;
   dom.presetsGrid.replaceChildren();
 
-  for (const preset of HK_PRESETS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'preset-pill';
-    btn.dataset.presetId = preset.id;
-    if (preset.id === appState.activePresetId) {
-      btn.classList.add('is-active');
+  const createGroup = (isClone) => {
+    const group = document.createElement('div');
+    group.className = isClone
+      ? 'presets-marquee-group presets-marquee-group-clone'
+      : 'presets-marquee-group';
+    if (isClone) {
+      group.setAttribute('aria-hidden', 'true');
     }
 
-    const icon = document.createElement('span');
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = preset.icon;
+    for (const preset of HK_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-pill';
+      btn.dataset.presetId = preset.id;
+      if (isClone) {
+        btn.tabIndex = -1;
+      }
+      if (preset.id === appState.activePresetId) {
+        btn.classList.add('is-active');
+      }
 
-    const label = document.createElement('span');
-    label.textContent = preset.label;
+      const icon = document.createElement('span');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = preset.icon;
 
-    btn.append(icon, label);
-    btn.addEventListener('click', () => applyPreset(preset));
-    dom.presetsGrid.appendChild(btn);
+      const label = document.createElement('span');
+      label.textContent = preset.label;
+
+      btn.append(icon, label);
+      btn.addEventListener('click', () => applyPreset(preset));
+      group.appendChild(btn);
+    }
+
+    return group;
+  };
+
+  dom.presetsGrid.append(createGroup(false), createGroup(true));
+}
+
+/**
+ * 隨機套用一組不同於目前的港式金句範本。
+ */
+function applyRandomPreset() {
+  const candidates = HK_PRESETS.filter((p) => p.id !== appState.activePresetId);
+  const pool = candidates.length > 0 ? candidates : HK_PRESETS;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  if (chosen) {
+    applyPreset(chosen);
+  }
+}
+
+/**
+ * 切換金句跑馬燈暫停／繼續狀態。
+ */
+function setMarqueePaused(paused) {
+  appState.marqueePaused = Boolean(paused);
+  if (dom.marqueeViewport) {
+    dom.marqueeViewport.classList.toggle('is-paused', appState.marqueePaused);
+  }
+  if (dom.btnToggleMarquee) {
+    dom.btnToggleMarquee.setAttribute('aria-pressed', String(appState.marqueePaused));
+    dom.btnToggleMarquee.textContent = appState.marqueePaused ? '▶' : '⏸';
+    dom.btnToggleMarquee.title = appState.marqueePaused ? '繼續跑馬燈' : '暫停跑馬燈';
   }
 }
 
@@ -595,6 +690,9 @@ function setExportButtonsEnabled(enabled) {
   dom.btnDownloadPng.disabled = !enabled;
   if (dom.btnCopyPng) {
     dom.btnCopyPng.disabled = !enabled;
+  }
+  if (dom.btnEnter3d) {
+    dom.btnEnter3d.disabled = !enabled;
   }
 }
 
@@ -650,6 +748,10 @@ function updatePreview() {
     dom.downloadHint.textContent = '';
     dom.downloadHint.hidden = true;
   }
+
+  if (keychain3dController) {
+    keychain3dController.notifySignChanged();
+  }
 }
 
 /**
@@ -698,9 +800,38 @@ function bindEvents() {
 
   dom.previewModeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      setPreviewMode(btn.dataset.previewMode);
+      const mode = btn.dataset.previewMode;
+      if (mode === '3d') {
+        setWorkflowStep('3d');
+        return;
+      }
+      setPreviewMode(mode);
     });
   });
+
+  dom.stepBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setWorkflowStep(btn.dataset.workflowStep);
+    });
+  });
+
+  if (dom.btnEnter3d) {
+    dom.btnEnter3d.addEventListener('click', () => setWorkflowStep('3d'));
+  }
+
+  if (dom.btnBackToDesign) {
+    dom.btnBackToDesign.addEventListener('click', () => setWorkflowStep('design'));
+  }
+
+  if (dom.btnRandomPreset) {
+    dom.btnRandomPreset.addEventListener('click', () => applyRandomPreset());
+  }
+
+  if (dom.btnToggleMarquee) {
+    dom.btnToggleMarquee.addEventListener('click', () => {
+      setMarqueePaused(!appState.marqueePaused);
+    });
+  }
 
   dom.layoutCards.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -883,6 +1014,8 @@ async function loadFonts() {
   }
 }
 
+let keychain3dController = null;
+
 /**
  * 應用程式啟動進入點：先繪製外框與預設版式，再非同步載入字型。
  */
@@ -893,6 +1026,25 @@ function init() {
   syncLayoutUi(CONFIG.defaultLayout);
   updateStrokeDisplay(CONFIG.stroke.defaultScale);
   updateEnSpacingDisplay(CONFIG.englishSpacing.defaultScale);
+  keychain3dController = initKeychain3d(
+    () => ({
+      layoutId: appState.layoutId,
+      signState: getSignState(),
+      fonts: appState.fonts,
+      isValid: appState.isValid,
+    }),
+    {
+      onStrokeScaleChange: (nextVal) => {
+        updateStrokeDisplay(nextVal);
+        updatePreview();
+      },
+      onEnSpacingScaleChange: (nextVal) => {
+        updateEnSpacingDisplay(nextVal);
+        updatePreview();
+      },
+    }
+  );
+  setWorkflowStep('design');
   updatePreview();
   bindEvents();
   loadFonts();

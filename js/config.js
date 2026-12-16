@@ -54,7 +54,7 @@ export const CONFIG = {
     step: 0.1,
   },
 
-  defaultLayout: 'B',
+  defaultLayout: 'A',
 
   // 各版式獨立排版與範本設定
   layouts: {
